@@ -165,8 +165,8 @@ jobs:
   webrenderer-tests:
     needs: affected
     if: ${{ needs.affected.outputs.webrenderer == 'true' }}
-    # macos-latest resolves to macOS 26 arm64; see the pin note in ci.ts (DO-929).
-    runs-on: macos-15
+    # macOS arm64 pool is capacity-constrained; pin to Intel (see ci.ts, DO-929).
+    runs-on: macos-15-intel
     timeout-minutes: 30
     name: Web renderer tests
     steps:
@@ -236,7 +236,7 @@ jobs:
   webrenderer-flake-test:
     needs: affected
     if: ${{ needs.affected.outputs.webrenderer_flake_test_files != '' }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     name: Web renderer flake test
     steps:
@@ -451,7 +451,7 @@ jobs:
       - name: Cache Turbo
         uses: rharkor/caching-for-turbo@0abc2381e688c4d2832f0665a68a01c6e82f0d6c # v2.3.11
       - name: Install Media browser
-        if: matrix.os == 'macos-15' && needs.affected.outputs.build == 'true'
+        if: matrix.os == 'macos-15-intel' && needs.affected.outputs.build == 'true'
         run: cd packages/media && bunx playwright install --with-deps chromium
       - name: Build packages
         if: needs.affected.outputs.build == 'true'
