@@ -63,3 +63,18 @@
 2. E4 / E6 转为通过（warning 与干净片不再拒编码），E2 / E7 保持拒绝。
 3. `bunx remotion still/render --preflight` CLI 路径实测可用（D3 修复）。
 4. T1 短片开销口径由 GO 与需求方确认（S1）。
+
+## 6. 修复记录（GO · 二次开发）
+
+| 编号 | 修复 | 位置 |
+| --- | --- | --- |
+| D1 | `runPreflight` 的 `passed` 改为「仅 error 级违规阻断」，warning（font-too-small / low-contrast / dwell-too-short）只进报告不拒绝 | `src/run-preflight.ts` |
+| D2 | dwell 阈值按抽样密度缩放：默认 `minVisibleFrames = max(1, round(max(2, fps/2) × frames.length/durationInFrames))`；显式阈值按调用方给定值逐帧比对，常驻文字不再误报 | `src/rules/readability.ts` |
+| D3 | 在 `print-help.ts` 的 `cliOnlyOptions` 注册 `preflight`（同 `quiet` 模式），消除「No CLI help metadata exists for --preflight」模块加载即崩 | `packages/cli/src/print-help.ts` |
+| S1 | 文档注明：极短片（约 <5s）固定开销占比超 5%，长片（300f/10s）约 +1.4~2.0%；按片长比例降采样留待 v2 | `DESIGN.md §5` |
+| S3 | 文档注明：CLI `--preflight` 仅布尔，阈值/规则子集走 `renderMedia({preflight: {...}})` API | `README.md` |
+
+回归结果：`cd packages/preflight && bun test src` → **54 pass / 0 fail / 93 expect()**（开发自测 43 条 + 本文件 RED ×2 转绿 + GREEN ×9）。
+
+S2（`ProtocolError: Target closed` 日志噪音）为建议级，不影响编码判定；属渲染器页关闭时序噪音，本次不改，待后续独立处理。
+

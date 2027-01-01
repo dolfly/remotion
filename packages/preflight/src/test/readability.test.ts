@@ -140,7 +140,7 @@ describe('checkDwellTime', () => {
 		];
 
 		expect(
-			checkDwellTime(sampled, composition({durationInFrames: 300})),
+			checkDwellTime(sampled, composition({durationInFrames: 300}), undefined),
 		).toEqual([]);
 	});
 });

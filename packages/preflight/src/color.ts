@@ -139,7 +139,7 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 
 /** Composite `fg` over `bg` using the fg alpha channel. */
 export function compositeOver(fg: Rgb, bg: Rgb): Rgb {
-	const a = fg.a;
+	const {a} = fg;
 	const channel = (f: number, b: number) => f * a + b * (1 - a);
 	return {
 		r: channel(fg.r, bg.r),
