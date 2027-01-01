@@ -98,6 +98,34 @@ describe('CI plan generation', () => {
 		},
 	);
 
+	test('pins the macOS build leg to macos-15 arm64', () => {
+		const macosEntries = FULL_BUILD_MATRIX.include.filter((entry) =>
+			entry.os.startsWith('macos'),
+		);
+		expect(macosEntries).toEqual([
+			{os: 'macos-15', node_version: 26, run_build: true},
+		]);
+	});
+
+	test('rejects a build matrix that regresses to macos-latest', () => {
+		const plan = planFor({
+			tasks: [{name: 'build', packageName: 'template-electron'}],
+		});
+		const regressed: unknown = {
+			...plan,
+			build_matrix: {
+				include: [
+					{os: 'ubuntu-latest', node_version: 16, run_build: true},
+					{os: 'windows-latest', node_version: 16, run_build: true},
+					{os: 'macos-latest', node_version: 26, run_build: true},
+				],
+			},
+		};
+		expect(() => validateCiPlan(regressed)).toThrow(
+			'CI plan contains an invalid build matrix entry',
+		);
+	});
+
 	test.each([
 		['lambda', 'testlambda'],
 		['nextjs', 'testnextjs'],
