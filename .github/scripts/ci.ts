@@ -4,7 +4,7 @@ export const CI_PLAN_SCHEMA_VERSION = 2;
 
 export type BuildMatrix = {
 	include: Array<{
-		os: 'ubuntu-latest' | 'windows-latest' | 'macos-15';
+		os: 'ubuntu-latest' | 'windows-latest' | 'macos-15-intel';
 		node_version: 16 | 26;
 		run_build: boolean;
 	}>;
@@ -14,10 +14,11 @@ export const FULL_BUILD_MATRIX: BuildMatrix = {
 	include: [
 		{os: 'ubuntu-latest', node_version: 16, run_build: true},
 		{os: 'windows-latest', node_version: 16, run_build: true},
-		// macos-latest resolves to macOS 26 arm64, whose public runner pool
-		// intermittently fails to provision (jobs cancel after ~15m with zero
-		// steps). Pin to the mature macOS 15 arm64 image. See DO-929.
-		{os: 'macos-15', node_version: 26, run_build: true},
+		// macos-latest and macos-15 both resolve to the macOS arm64 pool, which
+		// GitHub currently reports as capacity-constrained: jobs are cancelled
+		// before a runner is assigned ("not acquired by Runner of type hosted").
+		// Pin to the Intel (x64) pool, which is unaffected. See DO-929.
+		{os: 'macos-15-intel', node_version: 26, run_build: true},
 	],
 };
 
@@ -161,7 +162,7 @@ export const validateCiPlan = (value: unknown): CiPlan => {
 	}
 	for (const entry of matrix.include) {
 		if (
-			!['ubuntu-latest', 'windows-latest', 'macos-15'].includes(entry.os) ||
+			!['ubuntu-latest', 'windows-latest', 'macos-15-intel'].includes(entry.os) ||
 			![16, 26].includes(entry.node_version) ||
 			typeof entry.run_build !== 'boolean'
 		) {
