@@ -1,0 +1,150 @@
+name: Fork Release
+
+# Fork-owned release pipeline (DO-899 / 补构建). Produces a unique, identifiable
+# GitHub Release artifact (built packages tarball + sha256) for a fork version tag.
+#
+# L1 研发规范 alignment:
+# - R-G2: owner gate below makes this workflow a no-op on the upstream repository.
+# - R-G5: `push.tags` explicitly lists the fork's own tag form `v*-fix.*`
+#         (upstream release workflows only recognize `v*.*.*` and would miss it).
+# - R-B3: version form is `v<upstream>-fix.<N>`; no four-segment versions.
+# - R-B4: releases only the exact tag, never a floating `latest`/`dev` tag.
+# - R-A1: emits the release asset (tarball + sha256) so deploy never builds from source.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v4.0.553-fix.1). Used only for manual dispatch.'
+        required: true
+        default: 'v4.0.553-fix.1'
+  push:
+    tags:
+      - 'v*-fix.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FORCE_COLOR: 1
+  TURBO_TELEMETRY_DISABLED: 1
+  TURBO_NO_UPDATE_NOTIFIER: 1
+
+jobs:
+  release:
+    # R-G2: fork-only. No-op when run on the upstream repository.
+    if: github.repository != 'remotion-dev/remotion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Resolve release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+          case "$TAG" in
+            v*-fix.*) echo "Release tag: $TAG" ;;
+            *)
+              echo "::error::tag must match v<upstream>-fix.<N> (got '$TAG')"
+              exit 1
+              ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@3d267786b128fe76c2f16a390aa2448b815359f3 # v2.1.2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install
+        run: bun ci
+
+      - name: Cache Turbo
+        uses: rharkor/caching-for-turbo@0abc2381e688c4d2832f0665a68a01c6e82f0d6c # v2.3.11
+
+      - name: Build packages
+        run: bunx turbo run make --concurrency=2 --no-update-notifier
+
+      - name: Package release tarball
+        id: package
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          TARBALL="remotion-$TAG.tgz"
+          STAGE="release-stage"
+          rm -rf "$STAGE" "$TARBALL" "$TARBALL.sha256"
+          mkdir -p "$STAGE/packages"
+
+          # Collect every built package's publishable output:
+          # dist/ (build result), package.json, README.md, LICENSE.md.
+          for pkg in packages/*/; do
+            name="$(basename "$pkg")"
+            [ -d "$pkg/dist" ] || continue
+            mkdir -p "$STAGE/packages/$name"
+            cp -R "$pkg/dist" "$STAGE/packages/$name/dist"
+            [ -f "$pkg/package.json" ] && cp "$pkg/package.json" "$STAGE/packages/$name/package.json"
+            [ -f "$pkg/README.md" ] && cp "$pkg/README.md" "$STAGE/packages/$name/README.md"
+            [ -f "$pkg/LICENSE.md" ] && cp "$pkg/LICENSE.md" "$STAGE/packages/$name/LICENSE.md"
+          done
+
+          # Root provenance metadata.
+          [ -f package.json ] && cp package.json "$STAGE/package.json"
+          [ -f LICENSE.md ] && cp LICENSE.md "$STAGE/LICENSE.md"
+
+          # Manifest listing included packages and versions.
+          {
+            echo "# Remotion fork release $TAG"
+            echo "commit: $GITHUB_SHA"
+            echo "built_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            for pkg in packages/*/; do
+              name="$(basename "$pkg")"
+              [ -f "$pkg/package.json" ] || continue
+              version="$(grep -m1 '"version"' "$pkg/package.json" | sed -E 's/.*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')"
+              echo "$name $version"
+            done
+          } > "$STAGE/MANIFEST.txt"
+
+          tar -czf "$TARBALL" -C "$STAGE" .
+          sha256sum "$TARBALL" | awk '{print $1"  "$2}' > "$TARBALL.sha256"
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cat "$TARBALL.sha256")" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          TARBALL="${{ steps.package.outputs.tarball }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists; uploading assets."
+            gh release upload "$TAG" "$TARBALL" "$TARBALL.sha256" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$TARBALL" "$TARBALL.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Remotion fork $TAG" \
+              --notes "Fork release $TAG at commit $GITHUB_SHA. Assets: $TARBALL + $TARBALL.sha256."
+          fi
+
+      - name: Emit artifact evidence
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          TARBALL="${{ steps.package.outputs.tarball }}"
+          echo "release_tag=$TAG"
+          echo "commit=$GITHUB_SHA"
+          echo "tarball=$TARBALL"
+          echo "sha256=$(cat "$TARBALL.sha256")"
+          echo "release_url=https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
