@@ -73,8 +73,9 @@
 | D3 | 在 `print-help.ts` 的 `cliOnlyOptions` 注册 `preflight`（同 `quiet` 模式），消除「No CLI help metadata exists for --preflight」模块加载即崩 | `packages/cli/src/print-help.ts` |
 | S1 | 文档注明：极短片（约 <5s）固定开销占比超 5%，长片（300f/10s）约 +1.4~2.0%；按片长比例降采样留待 v2 | `DESIGN.md §5` |
 | S3 | 文档注明：CLI `--preflight` 仅布尔，阈值/规则子集走 `renderMedia({preflight: {...}})` API | `README.md` |
+| S5 | CLI catch `PreflightError` 后格式化逐条打印 `report.violations`（级别 / rule:code / 元素 id / 帧号 / 坐标 rect / 度量值 / message），替换裸堆栈；格式化函数为纯函数并配单测 | `packages/cli/src/format-preflight-report.ts`、`print-error.ts` |
 
-回归结果：`cd packages/preflight && bun test src` → **54 pass / 0 fail / 93 expect()**（开发自测 43 条 + 本文件 RED ×2 转绿 + GREEN ×9）。
+回归结果：`cd packages/preflight && bun test src` → **54 pass / 0 fail / 93 expect()**（开发自测 43 条 + 本文件 RED ×2 转绿 + GREEN ×9）；CLI 新增 `format-preflight-report` 单测 2 条（元素/坐标/度量/数字取整），`bun test src/test/format-preflight-report.test.ts` 全绿；lint / format / tsc 通过。
 
-S2（`ProtocolError: Target closed` 日志噪音）为建议级，不影响编码判定；属渲染器页关闭时序噪音，本次不改，待后续独立处理。
+S2（`ProtocolError: Target closed` 日志噪音）为建议级，不影响编码判定；属渲染器页关闭时序噪音，本次不改，待后续独立处理。S4（长片 dwell 阈值 clamp 到 1 近似失效）按 dolfly 裁决转 v2。
 

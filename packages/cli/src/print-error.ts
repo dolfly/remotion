@@ -1,8 +1,9 @@
 import {OpenTimelineImportError} from '@remotion/codemods';
 import type {LogLevel} from '@remotion/renderer';
-import {RenderInternals} from '@remotion/renderer';
+import {PreflightError, RenderInternals} from '@remotion/renderer';
 import {chalk} from './chalk';
 import {printCodeFrameAndStack} from './code-frame';
+import {formatPreflightReport} from './format-preflight-report';
 import {Log} from './log';
 import {createOverwriteableCliOutput} from './progress-bar';
 import {shouldUseNonOverlayingLogger} from './should-use-non-overlaying-logger';
@@ -10,6 +11,11 @@ import {shouldUseNonOverlayingLogger} from './should-use-non-overlaying-logger';
 export const printError = async (err: Error, logLevel: LogLevel) => {
 	if (err instanceof OpenTimelineImportError) {
 		Log.error({indent: false, logLevel}, err.message);
+		return;
+	}
+
+	if (err instanceof PreflightError) {
+		Log.error({indent: false, logLevel}, formatPreflightReport(err.report));
 		return;
 	}
 
