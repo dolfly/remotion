@@ -337,6 +337,7 @@ export type CommandLineOptions = {
 		typeof enableLambdaInsights
 	> | null;
 	[askAIOption.cliFlag]: TypeOfOption<typeof askAIOption> | null;
+	preflight: boolean | null;
 };
 
 export const StringFlags = [
@@ -387,6 +388,7 @@ export const BooleanFlags = [
 	folderExpiryOption.cliFlag,
 	enableLambdaInsights.cliFlag,
 	askAIOption.cliFlag,
+	'preflight',
 ] satisfies (keyof CommandLineOptions)[];
 
 export const booleanDefaults = {

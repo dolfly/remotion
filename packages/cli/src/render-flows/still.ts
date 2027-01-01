@@ -466,6 +466,7 @@ export const renderStillFlow = async ({
 				printToConsole: true,
 			});
 		},
+		preflight: commandLine.preflight ? true : undefined,
 	});
 
 	aggregate.rendering = {

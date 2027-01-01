@@ -150,6 +150,12 @@ export {X264Preset} from './options/x264-preset';
 export {PixelFormat} from './pixel-format';
 export {RemotionServer} from './prepare-server';
 export {OnArtifact, RenderFramesOptions, renderFrames} from './render-frames';
+export {PreflightError} from '@remotion/preflight';
+export type {
+	PreflightReport,
+	PreflightSettings,
+	Violation,
+} from '@remotion/preflight';
 export {
 	InternalRenderMediaOptions,
 	RenderMediaOnProgress,

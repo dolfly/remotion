@@ -1562,6 +1562,15 @@
         "typescript": "catalog:",
       },
     },
+    "packages/preflight": {
+      "name": "@remotion/preflight",
+      "version": "4.0.553",
+      "devDependencies": {
+        "@remotion/eslint-config-internal": "workspace:*",
+        "eslint": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/promo-pages": {
       "name": "@remotion/promo-pages",
       "version": "4.0.553",
@@ -1667,6 +1676,7 @@
       "version": "4.0.553",
       "dependencies": {
         "@remotion/licensing": "workspace:*",
+        "@remotion/preflight": "workspace:*",
         "@remotion/streaming": "workspace:*",
         "execa": "5.1.1",
         "remotion": "workspace:*",
@@ -4720,6 +4730,8 @@
     "@remotion/player-example": ["@remotion/player-example@workspace:packages/player-example"],
 
     "@remotion/preload": ["@remotion/preload@workspace:packages/preload"],
+
+    "@remotion/preflight": ["@remotion/preflight@workspace:packages/preflight"],
 
     "@remotion/promo-pages": ["@remotion/promo-pages@workspace:packages/promo-pages"],
 

@@ -312,8 +312,16 @@ export const commandFlags = {
 		'is-production',
 		'separate-audio-to',
 		'captions-to',
+		'preflight',
 	],
-	still: ['frame', 'output', ...sharedFlags, 'license-key', 'is-production'],
+	still: [
+		'frame',
+		'output',
+		...sharedFlags,
+		'license-key',
+		'is-production',
+		'preflight',
+	],
 	benchmark: [
 		'runs',
 		'concurrencies',

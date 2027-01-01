@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {inspect} from 'node:util';
 import {LicensingInternals} from '@remotion/licensing';
+import type {PreflightSettings} from '@remotion/preflight';
 import type {_InternalTypes} from 'remotion';
 import type {CaptionTrack, VideoConfig} from 'remotion/no-react';
 import {NoReactInternals} from 'remotion/no-react';
@@ -163,6 +164,7 @@ export type InternalRenderMediaOptions = {
 	onLog: OnLog;
 	licenseKey: string | null;
 	isProduction: boolean | null;
+	preflight?: PreflightSettings | true;
 } & MoreRenderMediaOptions;
 
 type Prettify<T> = {
@@ -221,6 +223,12 @@ export type RenderMediaOptions = Prettify<{
 	metadata?: Record<string, string> | null;
 	compositionStart?: number;
 	isProduction?: boolean;
+	/**
+	 * Run the pre-render lint (clipping / overflow / readability) and reject
+	 * the render when it fails. `true` enables all rules with default
+	 * thresholds; pass {@link PreflightSettings} to customize.
+	 */
+	preflight?: PreflightSettings | true;
 }> &
 	EitherApiKeyOrLicenseKey &
 	Partial<MoreRenderMediaOptions>;
@@ -299,6 +307,7 @@ const internalRenderMediaRaw = async ({
 	licenseKey,
 	isProduction,
 	sampleRate,
+	preflight,
 }: InternalRenderMediaOptions): Promise<RenderMediaResult> => {
 	const pixelFormat =
 		userPixelFormat ??
@@ -864,6 +873,7 @@ const internalRenderMediaRaw = async ({
 					preferredEffectBackend,
 					onLog,
 					sampleRate,
+					preflight,
 				});
 			})
 			.then(async ({assetsInfo, captionTrack}) => {
@@ -1102,6 +1112,7 @@ export const renderMedia = ({
 	preferredEffectBackend,
 	isProduction,
 	sampleRate,
+	preflight,
 	...apiKeyOrLicenseKey
 }: RenderMediaOptions): Promise<RenderMediaResult> => {
 	const indent = false;
@@ -1222,5 +1233,6 @@ export const renderMedia = ({
 		onLog: defaultOnLog,
 		isProduction: isProduction ?? null,
 		sampleRate: sampleRate ?? composition.defaultSampleRate ?? 48000,
+		preflight,
 	});
 };

@@ -1,6 +1,8 @@
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import type {PreflightSettings} from '@remotion/preflight';
+import {DEFAULT_MAX_SAMPLE_FRAMES, pickSampleFrames} from '@remotion/preflight';
 import type {
 	AudioOrVideoAsset,
 	InlineAudioAsset,
@@ -42,6 +44,7 @@ import {DEFAULT_RENDER_FRAMES_OFFTHREAD_VIDEO_THREADS} from './options/offthread
 import type {ToOptions} from './options/option';
 import type {optionsMap} from './options/options-map';
 import {Pool} from './pool';
+import {runPreflightOnPage} from './preflight';
 import type {RemotionServer} from './prepare-server';
 import {makeOrReuseServer} from './prepare-server';
 import type {
@@ -110,6 +113,7 @@ type InternalRenderFramesOptions = {
 	compositionStart: number;
 	onArtifact: OnArtifact | null;
 	onLog: OnLog;
+	preflight?: PreflightSettings | true;
 } & ToOptions<typeof optionsMap.renderFrames>;
 
 type InnerRenderFramesOptions = {
@@ -160,6 +164,7 @@ type InnerRenderFramesOptions = {
 	binariesDirectory: string | null;
 	onLog: OnLog;
 	darkMode: boolean;
+	preflight?: PreflightSettings | true;
 } & ToOptions<typeof optionsMap.renderFrames>;
 
 type ArtifactWithoutContent = {
@@ -229,6 +234,11 @@ export type RenderFramesOptions = Prettify<
 		concurrency?: number | string | null;
 		onArtifact?: OnArtifact | null;
 		serveUrl: string;
+		/**
+		 * Run the pre-render lint (clipping / overflow / readability) and reject
+		 * the render when it fails.
+		 */
+		preflight?: PreflightSettings | true;
 	} & Partial<ToOptions<typeof optionsMap.renderFrames>>
 >;
 
@@ -277,6 +287,7 @@ const innerRenderFrames = async ({
 	onLog,
 	darkMode,
 	sampleRate,
+	preflight,
 }: Omit<
 	InnerRenderFramesOptions,
 	'offthreadVideoCacheSizeInBytes'
@@ -390,6 +401,27 @@ const innerRenderFrames = async ({
 		await remotionSharedMemory?.ensurePage(page);
 		return page;
 	};
+
+	if (preflight && imageFormat !== 'none') {
+		const sampleFrames = pickSampleFrames({
+			framesToRender,
+			maxFrames: DEFAULT_MAX_SAMPLE_FRAMES,
+		});
+		const preflightPage = await makeNewPage(sampleFrames[0], 0, 1);
+		try {
+			await runPreflightOnPage({
+				page: preflightPage,
+				composition,
+				frames: sampleFrames,
+				preflight: preflight === true ? {} : preflight,
+				timeoutInMilliseconds,
+				indent,
+				logLevel,
+			});
+		} finally {
+			await preflightPage.close();
+		}
+	}
 
 	const getPool = async () => {
 		const pages = new Array(concurrencyOrFramesToRender)
@@ -568,6 +600,7 @@ const internalRenderFramesRaw = ({
 	onLog,
 	sampleRate,
 	retainAssetsForStitching,
+	preflight,
 }: InternalRenderFramesOptions & {
 	retainAssetsForStitching: boolean;
 }): Promise<InternalRenderFramesOutput> => {
@@ -712,6 +745,7 @@ const internalRenderFramesRaw = ({
 					onLog,
 					darkMode: chromiumOptions.darkMode ?? false,
 					sampleRate,
+					preflight,
 				});
 			})
 			.then(resolve, reject);
@@ -833,6 +867,7 @@ export const renderFrames = (
 		mediaCacheSizeInBytes,
 		preferredEffectBackend,
 		sampleRate,
+		preflight,
 	} = options;
 
 	if (!composition) {
@@ -940,6 +975,7 @@ export const renderFrames = (
 		preferredEffectBackend: preferredEffectBackend ?? 'auto',
 		onLog: defaultOnLog,
 		sampleRate: sampleRate ?? composition.defaultSampleRate ?? 48000,
+		preflight,
 	}).then((result) => {
 		const {downloadMap} = result.assetsInfo;
 		return {...result, cleanup: () => cleanDownloadMap(downloadMap)};
