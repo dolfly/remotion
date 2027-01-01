@@ -1,6 +1,7 @@
 import fs, {statSync} from 'node:fs';
 import path from 'node:path';
 import {LicensingInternals} from '@remotion/licensing';
+import type {PreflightSettings} from '@remotion/preflight';
 import type {_InternalTypes} from 'remotion';
 import type {VideoConfig} from 'remotion/no-react';
 import {NoReactInternals} from 'remotion/no-react';
@@ -38,6 +39,7 @@ import type {ToOptions} from './options/option';
 import type {optionsMap} from './options/options-map';
 import {DEFAULT_OVERWRITE} from './overwrite';
 import type {PixelFormat} from './pixel-format';
+import {runPreflightOnPage} from './preflight';
 import type {RemotionServer} from './prepare-server';
 import {makeOrReuseServer} from './prepare-server';
 import {puppeteerEvaluateWithCatch} from './puppeteer-evaluate';
@@ -77,6 +79,7 @@ type InternalRenderStillOptions = {
 	port: number | null;
 	onArtifact: OnArtifact | null;
 	onLog: OnLog;
+	preflight?: PreflightSettings | true;
 } & ToOptions<typeof optionsMap.renderStill>;
 
 type LegacyStillApiKey =
@@ -121,6 +124,12 @@ export type RenderStillOptions = {
 	licenseKey?: string | null;
 	/** @deprecated Still renders are included in every Remotion License and do not send usage telemetry. */
 	isProduction?: boolean;
+	/**
+	 * Run the pre-render lint (clipping / overflow / readability) and reject
+	 * the render when it fails. `true` enables all rules with default
+	 * thresholds; pass {@link PreflightSettings} to customize.
+	 */
+	preflight?: PreflightSettings | true;
 } & Partial<ToOptions<typeof optionsMap.renderStill>> &
 	LegacyStillApiKey;
 
@@ -156,6 +165,7 @@ const innerRenderStill = async ({
 	mediaCacheSizeInBytes,
 	preferredEffectBackend,
 	onLog,
+	preflight,
 }: InternalRenderStillOptions & {
 	serveUrl: string;
 	onError: (err: Error) => void;
@@ -366,6 +376,18 @@ const innerRenderStill = async ({
 		attempt: 0,
 	});
 
+	if (preflight) {
+		await runPreflightOnPage({
+			page,
+			composition,
+			frames: [stillFrame],
+			preflight: preflight === true ? {} : preflight,
+			timeoutInMilliseconds,
+			indent,
+			logLevel,
+		});
+	}
+
 	const [buffer, collectedAssets] = await Promise.all([
 		takeFrame({
 			freePage: page,
@@ -518,6 +540,7 @@ export const renderStill = (
 		mediaCacheSizeInBytes,
 		preferredEffectBackend,
 		licenseKey,
+		preflight,
 	} = options;
 
 	if (typeof jpegQuality !== 'undefined' && imageFormat !== 'jpeg') {
@@ -599,5 +622,6 @@ export const renderStill = (
 		mediaCacheSizeInBytes: mediaCacheSizeInBytes ?? null,
 		preferredEffectBackend: preferredEffectBackend ?? 'auto',
 		onLog: defaultOnLog,
+		preflight,
 	});
 };

@@ -915,6 +915,7 @@ export const renderVideoFlow = async ({
 		licenseKey,
 		isProduction,
 		sampleRate: resolvedSampleRate,
+		preflight: commandLine.preflight ? true : undefined,
 	});
 	if (!updatesDontOverwrite) {
 		updateRenderProgress({newline: true, printToConsole: true});
