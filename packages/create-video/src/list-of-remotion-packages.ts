@@ -62,6 +62,7 @@ export const listOfRemotionPackages = [
 	'@remotion/player-a11y',
 	'@remotion/player-example',
 	'@remotion/player',
+	'@remotion/preflight',
 	'@remotion/preload',
 	'@remotion/renderer',
 	'@remotion/rive',

@@ -21,10 +21,16 @@ test('Get GitHub repo', () => {
 	const gitConfig = getGitConfig(__dirname);
 	const origin = getGitRemoteOrigin(gitConfig as string);
 	expect(origin?.remote).toEqual('origin');
-	expect(
-		origin?.url === 'https://github.com/remotion-dev/remotion.git' ||
-			origin?.url === 'https://github.com/remotion-dev/remotion',
-	).toEqual(true);
+	// The repository is forked as `dolfly/remotion`; accept both the upstream
+	// and the fork remote so the test keeps asserting "can resolve this repo's
+	// remote" without hard-coding a single owner.
+	const acceptedRemotes = new Set([
+		'https://github.com/remotion-dev/remotion.git',
+		'https://github.com/remotion-dev/remotion',
+		'https://github.com/dolfly/remotion.git',
+		'https://github.com/dolfly/remotion',
+	]);
+	expect(acceptedRemotes.has(origin?.url ?? '')).toEqual(true);
 });
 
 test('Should normalize SSH URLs', () => {

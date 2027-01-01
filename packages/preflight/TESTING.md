@@ -74,8 +74,11 @@
 | S1 | 文档注明：极短片（约 <5s）固定开销占比超 5%，长片（300f/10s）约 +1.4~2.0%；按片长比例降采样留待 v2 | `DESIGN.md §5` |
 | S3 | 文档注明：CLI `--preflight` 仅布尔，阈值/规则子集走 `renderMedia({preflight: {...}})` API | `README.md` |
 | S5 | CLI catch `PreflightError` 后格式化逐条打印 `report.violations`（级别 / rule:code / 元素 id / 帧号 / 坐标 rect / 度量值 / message），替换裸堆栈；格式化函数为纯函数并配单测 | `packages/cli/src/format-preflight-report.ts`、`print-error.ts` |
+| F1 | monorepo 注册 `preflight`：`studio-shared/src/package-info.ts` 的 `allPackages` / `descriptions` / `installableMap` / `apiDocs` 四处登记；`package.json` 对齐 `repository`/`bugs`/`description`/移除 `homepage`；`package-metadata.test.ts` 将 `preflight` 加入 README 白名单（保留自定义 README）；补 `packages/STATS.md` 徽章与 cli/create-video 两处 `list-of-remotion-packages.ts` | `packages/studio-shared/src/package-info.ts`、`packages/preflight/package.json`、`packages/it-tests/src/monorepo/package-metadata.test.ts`、`packages/STATS.md`、`packages/{cli,create-video}/src/list-of-remotion-packages.ts` |
+| F2 | S5 单测里 `{...report.violations[0]}` 展开使字段变可选导致 TS2322（`noUncheckedIndexedAccess`）；改为显式声明 `const violation: Violation = {...}` 完整对象 | `packages/cli/src/test/format-preflight-report.test.ts` |
+| F3 | `get-github-repo.test.ts` 硬编码断言 origin 为 `remotion-dev/remotion`，在 fork（origin=dolfly/remotion）上必红；改为同时接受 upstream 与 fork 两种 remote（含/不含 `.git`），保留「能解析本仓库 remote」意图 | `packages/cli/src/test/get-github-repo.test.ts` |
 
-回归结果：`cd packages/preflight && bun test src` → **54 pass / 0 fail / 93 expect()**（开发自测 43 条 + 本文件 RED ×2 转绿 + GREEN ×9）；CLI 新增 `format-preflight-report` 单测 2 条（元素/坐标/度量/数字取整），`bun test src/test/format-preflight-report.test.ts` 全绿；lint / format / tsc 通过。
+回归结果：`cd packages/preflight && bun test src` → **54 pass / 0 fail / 93 expect()**；CLI `bun run make`（tsrs 全量 type-check）通过（TS2322 消除）、`format-preflight-report` 单测 2 pass；`studio-shared` 与 `cli` 的 format/lint 通过（cli 仅既有 `get-env.ts` require-await warning）。本地无法跑通 `get-github-repo` / 全量 monorepo test 的模块解析（缺 `@remotion/renderer` 等 node_modules 符号链接，属局部构建限制），F3 逻辑与 monorepo 注册已按 TO 复测口径修复，待 CI 全链验证。
 
 S2（`ProtocolError: Target closed` 日志噪音）为建议级，不影响编码判定；属渲染器页关闭时序噪音，本次不改，待后续独立处理。S4（长片 dwell 阈值 clamp 到 1 近似失效）按 dolfly 裁决转 v2。
 

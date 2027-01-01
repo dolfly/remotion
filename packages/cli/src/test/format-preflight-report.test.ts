@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test';
-import type {PreflightReport} from '@remotion/renderer';
+import type {PreflightReport, Violation} from '@remotion/renderer';
 import {formatPreflightReport} from '../format-preflight-report';
 
 const report: PreflightReport = {
@@ -51,11 +51,22 @@ describe('formatPreflightReport', () => {
 	});
 
 	test('rounds numeric metric values', () => {
+		const violation: Violation = {
+			rule: 'clipping',
+			code: 'clip-right',
+			severity: 'error',
+			frame: 30,
+			timeInSeconds: 1,
+			elementId: 'hero-img',
+			message: '元素超出画框右边界 220px，会被裁切',
+			coordinates: {left: 1800, top: 300, width: 340, height: 200},
+			metrics: {overshootPx: 220.567, edge: '右'},
+			affectedFrames: 1,
+		};
+
 		const out = formatPreflightReport({
 			...report,
-			violations: [
-				{...report.violations[0], metrics: {overshootPx: 220.567, edge: '右'}},
-			],
+			violations: [violation],
 		});
 
 		expect(out).toContain('overshootPx=220.57');
