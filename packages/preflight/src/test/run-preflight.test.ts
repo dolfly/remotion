@@ -40,6 +40,32 @@ describe('runPreflight', () => {
 		expect(report.checkedElements).toBe(1);
 	});
 
+	test('does not fail on warning-only violations', () => {
+		// Regression for the "warning also blocks encoding" bug: a small font
+		// is an advisory, not a hard stop. Only error-severity violations may
+		// reject a render.
+		const report = runPreflight({
+			composition: comp,
+			frames: [
+				frame(0, [
+					element({
+						id: 'small-caption',
+						role: 'text',
+						rect: rect(100, 100, 200, 30),
+						fontSize: 12,
+						color: 'rgb(0,0,0)',
+						backgroundColor: 'rgb(255,255,255)',
+					}),
+				]),
+			],
+		});
+
+		expect(report.passed).toBe(true);
+		expect(report.violations).toHaveLength(1);
+		expect(report.violations[0].code).toBe('font-too-small');
+		expect(report.violations[0].severity).toBe('warning');
+	});
+
 	test('deduplicates a persistent violation across frames', () => {
 		const bad = element({
 			id: 'bad-text',

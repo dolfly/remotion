@@ -68,9 +68,14 @@ Remotion 产物目前没有等价的前置检查。本包把「出片前体检�
    前景带 alpha 时先合成到背景上再算。
 3. **停留过短**（`dwell-too-short`）：跨帧聚合，文字元素可见帧数 < `minVisibleFrames`
    （默认 `max(2, fps/2)`，即半秒）即报。单帧采样时无法判断，自动跳过。
+   `minVisibleFrames` 以**真实帧**计；当入参 `frames` 只是成片的一个抽样（渲染器为控耗时至多采 8 帧）时，
+   按抽样密度 `frames.length / durationInFrames` 把采样命中数换算回估算真实帧再比对，避免常驻文字
+   被误报为「停留过短」（采样帧数远低于真实帧阈值）。
 
 判定为 warning 而非 error 的原因是字号/对比/停留都带有设计取舍，作为提醒交给人工或上层
-策略决定是否阻断；裁切/溢出是明确的坏片，直接 error 阻断。
+策略决定是否阻断；裁切/溢出是明确的坏片，直接 error 阻断。**前置门的 `passed` 只取决于是否
+存在 error 级违规：warning 级（font-too-small / low-contrast / dwell-too-short 等）只会
+进报告，不会拒绝编码。**
 
 ## 4. 元素采集与稳定 id
 
@@ -97,6 +102,10 @@ opt-out 约定：`data-preflight-ignore="clipping overflow"`（空格分隔）�
 - 视频：`pickSampleFrames` 在 `framesToRender` 上均匀取至多 `DEFAULT_MAX_SAMPLE_FRAMES = 8`
   帧（含首尾），采样帧数固定有上界，检查成本与片长解耦；对常见短剧（数十秒）远小于 5%。
   每个采样帧只多一次 `evaluate`，不再走 ffmpeg 编码。
+
+  已知边界：固定开销（起页 + 8 次 seek/evaluate）在极短片（如 3s/90f）上占比约 20%，超过 5%
+  预算；长片（如 10s/300f）实测约 +1.4%~+2.0%。建议对 <5s 的成片接受较高的相对开销，或按
+  片长比例降低采样帧数（留待 v2 按需求方口径收敛）。
 
 ## 6. 前置门接入点
 

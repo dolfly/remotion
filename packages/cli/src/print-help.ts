@@ -37,6 +37,11 @@ const cliOnlyOptions: Record<string, CommandHelpOption> = {
 		flag: '--quiet, -q, --q',
 		description: 'Reduce console output.',
 	},
+	preflight: {
+		flag: '--preflight',
+		description:
+			'Run the pre-render lint (clipping / overflow / readability) and reject the render when it fails.',
+	},
 };
 
 const options = (

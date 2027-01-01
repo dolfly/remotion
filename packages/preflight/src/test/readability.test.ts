@@ -91,7 +91,7 @@ describe('checkDwellTime', () => {
 		const el = element({id: 'title', text: 'Hello'});
 		const violations = checkDwellTime(
 			[frame(0, [el]), frame(1, [element({id: 'other', role: 'media'})])],
-			comp,
+			composition({durationInFrames: 2}),
 			{minVisibleFrames: 3},
 		);
 
@@ -103,9 +103,11 @@ describe('checkDwellTime', () => {
 	test('accepts text visible long enough', () => {
 		const el = element({id: 'title', text: 'Hello'});
 		expect(
-			checkDwellTime([frame(0, [el]), frame(1, [el]), frame(2, [el])], comp, {
-				minVisibleFrames: 3,
-			}),
+			checkDwellTime(
+				[frame(0, [el]), frame(1, [el]), frame(2, [el])],
+				composition({durationInFrames: 3}),
+				{minVisibleFrames: 3},
+			),
 		).toEqual([]);
 	});
 
@@ -113,10 +115,32 @@ describe('checkDwellTime', () => {
 		const el = element({id: 'title', text: 'Hello'});
 		const violations = checkDwellTime(
 			[frame(0, [el, {...el}]), frame(1, [el])],
-			comp,
+			composition({durationInFrames: 2}),
 			{minVisibleFrames: 3},
 		);
 
 		expect(violations[0].metrics.visibleFrames).toBe(2);
+	});
+
+	test('does not flag persistent text in a subsampled composition', () => {
+		// Regression for the sampling-semantics bug: a text element present in
+		// every sampled frame of a long composition must not be reported as
+		// "too brief" just because the sample count is below the real-frame
+		// threshold (fps/2 = 15).
+		const el = element({id: 'title', text: 'Hello'});
+		const sampled = [
+			frame(0, [el]),
+			frame(42, [el]),
+			frame(85, [el]),
+			frame(128, [el]),
+			frame(171, [el]),
+			frame(214, [el]),
+			frame(257, [el]),
+			frame(299, [el]),
+		];
+
+		expect(
+			checkDwellTime(sampled, composition({durationInFrames: 300})),
+		).toEqual([]);
 	});
 });

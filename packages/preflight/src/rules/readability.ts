@@ -90,7 +90,20 @@ export const checkDwellTime = (
 		return [];
 	}
 
-	const defaultMin = Math.max(2, Math.round(composition.fps / 2));
+	// `minVisibleFrames` is expressed in input frames: an element must appear in
+	// at least this many of the provided frames to be considered "long enough".
+	// The default is half a second of real frames converted to the sampled
+	// space. The renderer inspects at most 8 frames of a possibly much longer
+	// composition, so a persistent element's raw sampled count is far below
+	// `fps / 2`; scaling the default by the sampling density keeps persistent
+	// text from being falsely flagged as "too brief". Explicit thresholds are
+	// honored verbatim (the caller already knows the sampling density).
+	const coverage = Math.min(
+		1,
+		frames.length / Math.max(1, composition.durationInFrames),
+	);
+	const realMin = Math.max(2, Math.round(composition.fps / 2));
+	const defaultMin = Math.max(1, Math.round(realMin * coverage));
 	const {minVisibleFrames = defaultMin} = options ?? {};
 	const violations: Violation[] = [];
 
@@ -139,7 +152,10 @@ export const checkDwellTime = (
 				code: 'dwell-too-short',
 				severity: 'warning',
 				message: `文字仅停留 ${count} 帧（不足 ${minVisibleFrames} 帧），可能来不及阅读`,
-				metrics: {visibleFrames: count, minVisibleFrames},
+				metrics: {
+					visibleFrames: count,
+					minVisibleFrames,
+				},
 				affectedFrames: count,
 			}),
 		);

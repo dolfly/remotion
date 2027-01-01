@@ -84,7 +84,10 @@ export const runPreflight = (options: PreflightOptions): PreflightReport => {
 	);
 
 	return {
-		passed: uniqueViolations.length === 0,
+		// Only error-severity violations block encoding. Warning-severity
+		// violations (font-too-small, low-contrast, dwell-too-short, ...) are
+		// advisories for the author/upper layer and never reject a render.
+		passed: !uniqueViolations.some((v) => v.severity === 'error'),
 		checkedFrames: frames.length,
 		checkedElements,
 		violations: uniqueViolations,

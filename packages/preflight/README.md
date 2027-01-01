@@ -27,7 +27,11 @@ await renderMedia({
 
 不通过时抛出 `PreflightError`，其 `report.violations` 含每条问题（规则、帧、坐标、度量）。
 
-CLI 出片时用 `--preflight` 开启：`npx remotion render --preflight ...`。
+**只有 error 级违规（裁切/溢出）会拒绝编码**；warning 级（字号过小/对比度过低/停留过短）只进报告，
+不阻断，作为提醒交给人工或上层策略决定。
+
+CLI 出片时用 `--preflight` 开启：`npx remotion render --preflight ...`（CLI 开关仅布尔，自定义
+阈值请走 `renderMedia({preflight: {...}})` API）。
 
 ### 离线单测判定逻辑（不依赖浏览器）
 
