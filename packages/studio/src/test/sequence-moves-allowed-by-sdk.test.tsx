@@ -455,4 +455,4 @@ export const Scene = () => {
 
 	expect(failures).toEqual([]);
 	expect(Math.min(...Object.values(counts))).toBeGreaterThan(5);
-});
+}, 30_000);

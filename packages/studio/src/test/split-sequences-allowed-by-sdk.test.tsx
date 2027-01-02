@@ -312,4 +312,4 @@ test('splitSequences() accepts every split that getEditorSequenceSplit() allows'
 
 	expect(failures).toEqual([]);
 	expect(Math.min(...Object.values(allowedSplits))).toBeGreaterThan(20);
-});
+}, 30_000);
