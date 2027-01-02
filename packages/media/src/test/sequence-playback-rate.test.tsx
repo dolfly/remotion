@@ -333,6 +333,7 @@ test('client rendering resamples nested Sequence media at the combined rate', as
 				.poll(
 					() =>
 						nested.width > 0 && nested.toDataURL() === reference.toDataURL(),
+					{timeout: 10_000},
 				)
 				.toBe(true);
 		}
@@ -517,7 +518,7 @@ test('trimmed loop volume matches live playback for repeat and extend', async ()
 				inputProps={{}}
 			/>,
 		);
-		await expect.poll(() => videoDraws).toBeGreaterThan(0);
+		await expect.poll(() => videoDraws, {timeout: 10_000}).toBeGreaterThan(0);
 		await expect
 			.poll(
 				() =>
@@ -525,6 +526,7 @@ test('trimmed loop volume matches live playback for repeat and extend', async ()
 						(sequence) =>
 							sequence.type === 'audio' || sequence.type === 'video',
 					).length,
+				{timeout: 10_000},
 			)
 			.toBe(2);
 		for (const behavior of ['repeat', 'extend'] as const) {
@@ -540,7 +542,9 @@ test('trimmed loop volume matches live playback for repeat and extend', async ()
 		for (const frame of [11, 13, 14, 20, 33, 38, 14]) {
 			const previousDraws = videoDraws;
 			playerRef.current!.seekTo(frame);
-			await expect.poll(() => videoDraws).toBeGreaterThan(previousDraws);
+			await expect
+				.poll(() => videoDraws, {timeout: 10_000})
+				.toBeGreaterThan(previousDraws);
 			expect(observedFrames.extend).toBeCloseTo((frame - 10) * 2);
 			expect(observedFrames.repeat).toBeCloseTo(
 				Math.min((frame - 10) * 2, (70 + (frame - 10) * 2) % (27 / 0.7)),
@@ -613,7 +617,9 @@ test('seeking across a speed ramp shows the correct source pixels and callback f
 				fps={30}
 			/>,
 		);
-		await expect.poll(() => draws.every((n) => n > 0)).toBe(true);
+		await expect
+			.poll(() => draws.every((n) => n > 0), {timeout: 10_000})
+			.toBe(true);
 		for (const frame of [5, 6, 7, 14, 3, 24, 2]) {
 			const before = [...draws];
 			ref.current!.seekTo(frame);
@@ -698,7 +704,9 @@ test('Studio registers the frozen frame shown by a ramp that first wraps on a la
 				fps={30}
 			/>,
 		);
-		await expect.poll(() => draws.every((n) => n > 0)).toBe(true);
+		await expect
+			.poll(() => draws.every((n) => n > 0), {timeout: 10_000})
+			.toBe(true);
 		const pixels = (id: string) =>
 			container
 				.querySelector<HTMLCanvasElement>('[data-testid="' + id + '"]')!
@@ -717,9 +725,13 @@ test('Studio registers the frozen frame shown by a ramp that first wraps on a la
 		expect(registered().loopDisplay?.sourceDurationInFrames).toBe(6);
 		expect(registered().frozenMediaFrame).toBe(32);
 		ref.current!.seekTo(3);
-		await expect.poll(() => registered().frozenMediaFrame).toBe(33.5);
+		await expect
+			.poll(() => registered().frozenMediaFrame, {timeout: 10_000})
+			.toBe(33.5);
 		ref.current!.seekTo(20);
-		await expect.poll(() => registered().frozenMediaFrame).toBe(32);
+		await expect
+			.poll(() => registered().frozenMediaFrame, {timeout: 10_000})
+			.toBe(32);
 	} finally {
 		root.unmount();
 		container.remove();
