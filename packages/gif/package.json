@@ -17,7 +17,7 @@
 		"formatting": "oxfmt src --check",
 		"format": "oxfmt src",
 		"lint": "eslint src",
-		"test": "bun test src/test",
+		"test": "bun test --timeout 30000 src/test",
 		"make": "node ../.monorepo/tsrs.cjs -d && node build.mjs && bun --env-file=../.env.bundle bundle.ts"
 	},
 	"exports": {

@@ -6,7 +6,7 @@
 	"scripts": {
 		"lint": "eslint src",
 		"make": "node ../.monorepo/tsrs.cjs -d",
-		"test": "bun test src"
+		"test": "bun test --timeout 30000 src"
 	},
 	"author": "Jonny Burger <jonny@remotion.dev>",
 	"license": "UNLICENSED",

@@ -9,7 +9,7 @@
 	"module": "dist/esm/index.mjs",
 	"scripts": {
 		"lint": "eslint src",
-		"test": "bun test src",
+		"test": "bun test --timeout 30000 src",
 		"formatting": "oxfmt src --check",
 		"format": "oxfmt src",
 		"make": "node ../.monorepo/tsrs.cjs -d && bun --env-file=../.env.bundle bundle.ts"

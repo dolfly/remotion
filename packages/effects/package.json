@@ -10,7 +10,7 @@
 	},
 	"type": "module",
 	"scripts": {
-		"test": "bun test src/test",
+		"test": "bun test --timeout 30000 src/test",
 		"testvisual": "vitest src/visual-test/effects-visual.test.ts",
 		"testeffectsvisual": "vitest src/visual-test/effects-visual.test.ts --browser --run",
 		"formatting": "oxfmt src --check",

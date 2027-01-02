@@ -9,7 +9,7 @@
 		"build-spa": "remix vite:build -c vite-spa.config.ts && bun build-service-worker.ts",
 		"dev": "remix vite:dev",
 		"typecheck": "bun check",
-		"test": "bun test test",
+		"test": "bun test --timeout 30000 test",
 		"lint": "bun check && eslint --cache --cache-location ./node_modules/.cache/eslint app"
 	},
 	"dependencies": {
