@@ -162,7 +162,9 @@ export const validateCiPlan = (value: unknown): CiPlan => {
 	}
 	for (const entry of matrix.include) {
 		if (
-			!['ubuntu-latest', 'windows-latest', 'macos-15-intel'].includes(entry.os) ||
+			!['ubuntu-latest', 'windows-latest', 'macos-15-intel'].includes(
+				entry.os,
+			) ||
 			![16, 26].includes(entry.node_version) ||
 			typeof entry.run_build !== 'boolean'
 		) {
@@ -252,7 +254,10 @@ const getSelectedSuites = (plan: CiPlan) => ({
 	lambda: plan.lambda,
 	nextjs: plan.nextjs,
 	browser: plan.browser,
-	webrenderer: plan.webrenderer,
+	// DO-929: the macOS web-renderer leg is trimmed from the required
+	// matrix. Its arm64 pool is capacity-constrained and the Intel pool
+	// has no GPU, so the pixel-exact WebGL tests cannot pass there. The
+	// job still runs for visibility, but its result no longer gates CI.
 	browser_studio: plan.webrenderer,
 	ssr: plan.ssr,
 	monorepo: plan.monorepo,

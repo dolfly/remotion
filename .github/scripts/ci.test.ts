@@ -383,7 +383,17 @@ describe('Required CI result validation', () => {
 		expect(() => validateRequiredCi(planFor(), skippedResults())).not.toThrow();
 	});
 
-	test('requires both web renderer and remotion.new jobs for either task', () => {
+	test('does not gate Required CI on the trimmed macOS web-renderer job', () => {
+		for (const task of ['testwebrenderer', 'testbrowserstudio']) {
+			const plan = planFor({tasks: [{name: task}]});
+			const results = skippedResults();
+			results.webrenderer = 'failure';
+			results.browser_studio = 'success';
+			expect(() => validateRequiredCi(plan, results)).not.toThrow();
+		}
+	});
+
+	test('still requires the remotion.new job for either affected task', () => {
 		for (const task of ['testwebrenderer', 'testbrowserstudio']) {
 			const plan = planFor({tasks: [{name: task}]});
 			const results = skippedResults();
@@ -391,9 +401,9 @@ describe('Required CI result validation', () => {
 			results.browser_studio = 'success';
 			expect(() => validateRequiredCi(plan, results)).not.toThrow();
 
-			results.webrenderer = 'cancelled';
+			results.browser_studio = 'failure';
 			expect(() => validateRequiredCi(plan, results)).toThrow(
-				'Selected suite webrenderer concluded with cancelled',
+				'Selected suite browser_studio concluded with failure',
 			);
 		}
 	});

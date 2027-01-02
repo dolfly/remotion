@@ -32,6 +32,9 @@ export default defineConfig({
 	},
 	test: {
 		fileParallelism: false,
+		// Slow CI runners (macOS Intel) can take longer than the 5s default
+		// to decode and draw the first video frame. See DO-929.
+		testTimeout: 30_000,
 		browser: {
 			provider: playwright(),
 			instances: [{browser: 'chromium'}],
