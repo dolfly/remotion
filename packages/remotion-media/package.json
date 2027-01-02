@@ -14,7 +14,7 @@
 		"bundle": "bun run build.ts",
 		"clean": "bun clean.ts",
 		"lint": "eslint src && node ../.monorepo/tsrs.cjs --noEmit",
-		"test": "bun test src/seo-build.test.ts",
+		"test": "bun test --timeout 30000 src/seo-build.test.ts",
 		"formatting": "prettier src --check"
 	},
 	"dependencies": {

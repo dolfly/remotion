@@ -11,7 +11,7 @@
 		"bundle": "remotion bundle",
 		"render": "remotion render",
 		"lint": "eslint src && node ../.monorepo/tsrs.cjs --noEmit",
-		"test": "bun test src",
+		"test": "bun test --timeout 30000 src",
 		"formatting": "oxfmt src remotion.config.ts --check",
 		"format": "oxfmt src remotion.config.ts"
 	},

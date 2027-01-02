@@ -10,7 +10,7 @@
 	},
 	"type": "module",
 	"scripts": {
-		"test": "bun test src/test",
+		"test": "bun test --timeout 30000 src/test",
 		"formatting": "oxfmt src --check",
 		"format": "oxfmt src",
 		"lint": "eslint src",

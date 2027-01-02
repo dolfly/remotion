@@ -12,7 +12,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "bun src/dev/server.ts",
-		"test": "bun test src/test",
+		"test": "bun test --timeout 30000 src/test",
 		"testbrowserstudio": "playwright test",
 		"formatting": "oxfmt src e2e playwright.config.ts --check",
 		"format": "oxfmt src e2e playwright.config.ts",

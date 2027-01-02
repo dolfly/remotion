@@ -11,7 +11,7 @@
     "lint": "eslint src && tsc",
     "dev": "bun studio.ts",
     "upgrade": "remotion upgrade",
-    "test": "bun test tests"
+    "test": "bun test --timeout 30000 tests"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.1.14",

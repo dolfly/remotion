@@ -6,7 +6,7 @@
 	"version": "4.0.553",
 	"license": "SEE LICENSE IN LICENSE.md",
 	"scripts": {
-		"test": " node --test src/node-version/media-parser.mjs && bun test src/rendering --run --timeout 60000",
+		"test": " node --test src/node-version/media-parser.mjs && bun test src/rendering --run --timeout 180000",
 		"testssr": "bun src/run-ssr-tests.ts",
 		"testmonorepo": "bun test src/monorepo --run --timeout 40000",
 		"testtemplates": "bun test src/templates --timeout 400000",

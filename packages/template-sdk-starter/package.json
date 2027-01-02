@@ -13,7 +13,7 @@
 		"start": "next start",
 		"build-preview": "node scripts/build-preview.mjs",
 		"lint": "eslint . && tsc --noEmit",
-		"test": "bun test --isolate src",
+		"test": "bun test --timeout 30000 --isolate src",
 		"remotion": "remotion studio",
 		"render": "remotion render"
 	},

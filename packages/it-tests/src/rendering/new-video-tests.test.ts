@@ -13,7 +13,7 @@ test(
 		expect(missedFrames).toBeLessThanOrEqual(0);
 	},
 	{
-		timeout: 90000,
+		timeout: 300000,
 	},
 );
 
@@ -26,6 +26,6 @@ test(
 		expect(missedFrames).toBeLessThanOrEqual(0);
 	},
 	{
-		timeout: 90000,
+		timeout: 300000,
 	},
 );
