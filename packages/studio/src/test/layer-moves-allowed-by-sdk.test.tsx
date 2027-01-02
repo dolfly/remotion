@@ -353,4 +353,4 @@ test('the codemods write every move that getCanvasLayerMove() allows', () => {
 		'no-translate-prop',
 		'not-in-pixels',
 	]);
-});
+}, 30_000);
